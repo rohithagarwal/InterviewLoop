@@ -1,0 +1,262 @@
+import { useEffect, useRef, useState } from "react";
+import { Check, CornerDownLeft, Mail, Sparkles, X } from "lucide-react";
+import { api } from "../api/client";
+
+interface Message {
+  role: "user" | "assistant";
+  content: string;
+  meta?: any;
+  isError?: boolean;
+}
+
+function getSessionId(): string {
+  const key = "interviewloop_agent_session_id";
+  let id = sessionStorage.getItem(key);
+  if (!id) {
+    id = `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    sessionStorage.setItem(key, id);
+  }
+  return id;
+}
+
+export default function AssistantDrawer({
+  open,
+  onClose,
+  onDataChanged,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onDataChanged?: () => void;
+}) {
+  const [sessionId] = useState<string>(() => getSessionId());
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      role: "assistant",
+      content:
+        "Ask me about open jobs, candidates, interviewer availability, scheduled interviews, or interview preparation questions.",
+    },
+  ]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [providerLabel, setProviderLabel] = useState<string>("");
+  const [draftEdits, setDraftEdits] = useState<Record<number, { subject: string; body: string }>>({});
+  const inFlightRef = useRef(false);
+
+  useEffect(() => {
+    if (open) {
+      api.getDemoStatus().then((st) => setProviderLabel(st.llm_provider || "")).catch(() => {});
+    }
+  }, [open]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && open) onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const send = async () => {
+    const query = input.trim();
+    if (!query || loading || inFlightRef.current) return;
+    inFlightRef.current = true;
+    setInput("");
+    setMessages((m) => [...m, { role: "user", content: query }]);
+    setLoading(true);
+    try {
+      const res = await api.agentChat(query, sessionId);
+      setMessages((m) => [
+        ...m,
+        {
+          role: "assistant",
+          content: res.message,
+          meta: res,
+          isError: res.status === "error" || res.status === "failed" || res.status === "blocked",
+        },
+      ]);
+    } catch (err: any) {
+      setMessages((m) => [
+        ...m,
+        { role: "assistant", content: err.message || "Unable to reach the AI Coordinator.", isError: true },
+      ]);
+    } finally {
+      setLoading(false);
+      inFlightRef.current = false;
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      send();
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-ink/20">
+      <div
+        className="flex h-full w-full max-w-md flex-col border-l border-line bg-paper"
+        role="dialog"
+        aria-label="InterviewLoop AI Coordinator"
+      >
+        <div className="flex items-center justify-between border-b border-line bg-white px-5 py-4">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-accent" />
+            <span className="text-sm font-semibold text-ink">AI Coordinator</span>
+            {providerLabel && (
+              <span className="rounded border border-line bg-paper px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
+                {providerLabel}
+              </span>
+            )}
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Close assistant"
+            className="rounded p-1 text-ink-muted hover:bg-stonebg hover:text-ink"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 space-y-3 overflow-y-auto p-5">
+          {messages.map((m, idx) => (
+            <div key={idx} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+              <div
+                className={`max-w-[88%] rounded-lg px-3.5 py-2.5 text-sm leading-relaxed ${
+                  m.role === "user"
+                    ? "bg-accent text-white"
+                    : m.isError
+                    ? "border border-rose-200 bg-rose-50 text-rose-900"
+                    : "border border-line bg-white text-ink"
+                }`}
+              >
+                {m.role === "assistant" && m.meta?.intent && (
+                  <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-ink-subtle">
+                    <span>{m.meta.intent}</span>
+                    {m.meta.tool_calls?.length > 0 && (
+                      <span className="rounded border border-line bg-paper px-1.5 py-0.5 font-mono text-[10px]">
+                        MCP: {m.meta.tool_calls.map((t: any) => t.tool).join(", ")}
+                      </span>
+                    )}
+                  </div>
+                )}
+                <p className="whitespace-pre-wrap">{m.content}</p>
+                {m.meta?.data?.kind === "email_draft" && m.meta?.data?.draft && (
+                  <div className="mt-2.5 space-y-2 rounded-md border border-line bg-paper p-3 text-xs">
+                    <div className="flex items-center justify-between font-medium text-ink">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Mail className="h-3.5 w-3.5 text-accent" /> Email Preview
+                      </span>
+                      <span className="font-mono text-[10px] text-ink-muted">
+                        To: {m.meta.data.draft.recipient_email}
+                      </span>
+                    </div>
+                    <input
+                      value={draftEdits[m.meta.data.draft.draft_id]?.subject ?? m.meta.data.draft.subject}
+                      onChange={(e) =>
+                        setDraftEdits((prev) => ({
+                          ...prev,
+                          [m.meta.data.draft.draft_id]: {
+                            subject: e.target.value,
+                            body: prev[m.meta.data.draft.draft_id]?.body ?? m.meta.data.draft.body,
+                          },
+                        }))
+                      }
+                      aria-label="Email subject"
+                      className="w-full rounded border border-line bg-white px-2 py-1 text-xs font-medium text-ink"
+                    />
+                    <textarea
+                      rows={5}
+                      value={draftEdits[m.meta.data.draft.draft_id]?.body ?? m.meta.data.draft.body}
+                      onChange={(e) =>
+                        setDraftEdits((prev) => ({
+                          ...prev,
+                          [m.meta.data.draft.draft_id]: {
+                            subject: prev[m.meta.data.draft.draft_id]?.subject ?? m.meta.data.draft.subject,
+                            body: e.target.value,
+                          },
+                        }))
+                      }
+                      aria-label="Email body"
+                      className="w-full rounded border border-line bg-white p-2 text-xs leading-relaxed text-ink"
+                    />
+                    <button
+                      onClick={async () => {
+                        const d = m.meta.data.draft;
+                        const edited = draftEdits[d.draft_id];
+                        const res = await api.approveAndSendEmail({
+                          draft_id: d.draft_id,
+                          subject: edited?.subject ?? d.subject,
+                          body: edited?.body ?? d.body,
+                        });
+                        setMessages((prev) => [
+                          ...prev,
+                          {
+                            role: "assistant",
+                            content: res.message,
+                            isError: !res.ok && res.error_code !== "email_provider_not_configured",
+                          },
+                        ]);
+                      }}
+                      className="inline-flex items-center gap-1 rounded bg-accent px-2.5 py-1 text-xs font-medium text-white hover:bg-accent-hover"
+                    >
+                      <Check className="h-3.5 w-3.5" /> Approve &amp; Send
+                    </button>
+                  </div>
+                )}
+                {m.meta?.data?.proposed?.length > 0 && (
+                  <div className="mt-2.5 border-t border-line pt-2">
+                    <button
+                      onClick={async () => {
+                        const ids = m.meta.data.proposed.map((p: any) => p.interview_id);
+                        await api.approveSchedule(ids);
+                        setMessages((prev) => [
+                          ...prev,
+                          { role: "assistant", content: `Approved ${ids.length} booking(s) and persisted to database.` },
+                        ]);
+                        onDataChanged?.();
+                      }}
+                      className="inline-flex items-center gap-1 rounded bg-accent px-2.5 py-1 text-xs font-medium text-white hover:bg-accent-hover"
+                    >
+                      <Check className="h-3.5 w-3.5" /> Approve Booking
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+          {loading && <p className="text-xs text-ink-subtle">Processing request...</p>}
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            send();
+          }}
+          className="border-t border-line bg-white p-4"
+        >
+          <div className="flex items-end gap-2 rounded-md border border-line bg-paper px-3 py-2 focus-within:border-accent">
+            <textarea
+              rows={1}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Ask about jobs, candidates, availability... (Enter to send, Shift+Enter for newline)"
+              className="max-h-28 flex-1 resize-none bg-transparent text-sm text-ink placeholder:text-ink-subtle focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={loading || !input.trim()}
+              aria-label="Send instruction"
+              className="rounded bg-accent p-1.5 text-white hover:bg-accent-hover disabled:opacity-40"
+            >
+              <CornerDownLeft className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
