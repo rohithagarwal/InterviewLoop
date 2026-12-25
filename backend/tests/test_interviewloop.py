@@ -4,6 +4,8 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
 # Ensure backend/ is on sys.path and use an isolated test SQLite DB
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -13,21 +15,39 @@ TEST_DB = BACKEND_DIR / "tests" / "test_interviewloop.db"
 if TEST_DB.exists():
     TEST_DB.unlink()
 
-os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB.as_posix()}"
-
 from app.main import app  # noqa: E402
-from app.core.database import engine  # noqa: E402
-from app.core.seed import init_db_and_seed  # noqa: E402
+from app.core.database import Base, get_db  # noqa: E402
+from app.core.seed import seed_database  # noqa: E402
 from app.skills.registry_init import register_all_skills  # noqa: E402
+
+_il_engine = create_engine(
+    f"sqlite:///{TEST_DB.as_posix()}",
+    connect_args={"check_same_thread": False},
+    future=True,
+)
+_ILSession = sessionmaker(autocommit=False, autoflush=False, bind=_il_engine, future=True)
 
 
 @pytest.fixture(scope="module")
 def client():
     register_all_skills()
-    init_db_and_seed()
+    Base.metadata.create_all(bind=_il_engine)
+    db = _ILSession()
+    seed_database(db)
+    db.close()
+
+    def _override_get_db():
+        db = _ILSession()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = _override_get_db
     with TestClient(app) as c:
         yield c
-    engine.dispose()
+    app.dependency_overrides.clear()
+    _il_engine.dispose()
     if TEST_DB.exists():
         TEST_DB.unlink()
 

@@ -6,7 +6,7 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
-    plan: starter
+    plan: free
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.10
@@ -17,14 +17,14 @@ services:
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
       - key: STORAGE_BACKEND
-        value: r2
+        value: local
       - key: EMAIL_PROVIDER
-        value: resend
+        value: ""
+      - key: CORS_ORIGINS
+        value: https://interviewloop.pages.dev
       - key: DATABASE_URL
         sync: false
       - key: GEMINI_API_KEY
-        sync: false
-      - key: CORS_ORIGINS
         sync: false
       - key: R2_ENDPOINT_URL
         sync: false

@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_DIR))
@@ -13,20 +15,35 @@ EMPTY_TEST_DB = BACKEND_DIR / "tests" / "test_empty_journeys.db"
 if EMPTY_TEST_DB.exists():
     EMPTY_TEST_DB.unlink()
 
-os.environ["DATABASE_URL"] = f"sqlite:///{EMPTY_TEST_DB.as_posix()}"
-
-from app.core.database import Base, engine  # noqa: E402
+from app.core.database import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.skills.registry_init import register_all_skills  # noqa: E402
+
+_empty_engine = create_engine(
+    f"sqlite:///{EMPTY_TEST_DB.as_posix()}",
+    connect_args={"check_same_thread": False},
+    future=True,
+)
+_EmptySession = sessionmaker(autocommit=False, autoflush=False, bind=_empty_engine, future=True)
 
 
 @pytest.fixture(scope="module")
 def empty_client():
     register_all_skills()
-    Base.metadata.create_all(bind=engine)
+    Base.metadata.create_all(bind=_empty_engine)
+
+    def _override_get_db():
+        db = _EmptySession()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = _override_get_db
     with TestClient(app) as c:
         yield c
-    engine.dispose()
+    app.dependency_overrides.clear()
+    _empty_engine.dispose()
     if EMPTY_TEST_DB.exists():
         EMPTY_TEST_DB.unlink()
 

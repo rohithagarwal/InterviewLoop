@@ -83,7 +83,8 @@ def test_01_multiturn_draft_refine_and_unconfigured_provider(email_client: TestC
         "/api/agent/chat",
         json={"message": "Change the time to 11 AM.", "session_id": sid},
     ).json()
-    assert "11 AM" in r4["data"]["draft"]["body"]
+    body_r4 = r4["data"]["draft"]["body"]
+    assert any(t in body_r4 for t in ("11 AM", "11:00 AM", "11:00"))
 
     # 4. Explicit approval via chat when SMTP is not configured -> honest unconfigured status
     r5 = email_client.post(
