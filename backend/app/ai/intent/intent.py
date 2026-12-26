@@ -92,7 +92,7 @@ class IntentDetector:
                 prompt=(
                     "Classify the recruiter's message into one of the allowed InterviewLoop intents and extract entities.\n"
                     "Conventions for entities.requested_action:\n"
-                    "- 'list' for listing jobs, candidates, interviewers, or interviews\n"
+                    "- 'list' for listing jobs, candidates, interviewers, interviews, or pending interview approvals\n"
                     "- 'details' for details about a specific candidate or job\n"
                     "- 'schedule' for scheduling/booking a new interview\n"
                     "- 'prepare' for preparing an interview guide or questions\n"
@@ -163,12 +163,12 @@ class IntentDetector:
             entities.requested_action = "list"
             return DetectedIntent(intent=IntentType.INTERVIEWER_MANAGEMENT, entities=entities, confidence=0.9, detection_source=fallback_tag)
 
-        if any(k in lower for k in ["availability", "available", "free slot", "who is available"]):
+        if any(k in lower for k in ["availability", "available", "free slot", "who is available"]) and "candidate" not in lower:
             entities.requested_action = "get_availability"
             return DetectedIntent(intent=IntentType.AVAILABILITY_MANAGEMENT, entities=entities, confidence=0.9, detection_source=fallback_tag)
 
-        if any(k in lower for k in ["open job", "open position", "positions", "jobs", "roles"]) and not any(
-            k in lower for k in ["candidate", "prepare", "question", "availability"]
+        if any(k in lower for k in ["open job", "open position", "positions", "jobs", "roles", "role"]) and not any(
+            k in lower for k in ["candidate", "candidates", "prepare", "question", "availability", "schedule", "research"]
         ):
             entities.requested_action = "details" if entities.job_id and "detail" in lower else "list"
             return DetectedIntent(intent=IntentType.JOB_MANAGEMENT, entities=entities, confidence=0.9, detection_source=fallback_tag)
@@ -177,19 +177,19 @@ class IntentDetector:
             ("detail" in lower or "profile" in lower or "who is" in lower) and entities.candidate_id
         ):
             if any(k in lower for k in ["detail", "profile", "about"]) and not any(
-                k in lower for k in ["find candidates", "list candidates", "all candidates", "candidates for"]
+                k in lower for k in ["find candidates", "list candidates", "all candidates", "candidates for", "compare"]
             ):
                 entities.requested_action = "details"
             else:
                 entities.requested_action = "list"
             return DetectedIntent(intent=IntentType.CANDIDATE_MANAGEMENT, entities=entities, confidence=0.9, detection_source=fallback_tag)
 
-        if any(k in lower for k in ["prepare", "interview question", "interview guide", "interview plan", "guide"]):
+        if any(k in lower for k in ["prepare", "interview question", "technical question", "interview guide", "interview plan", "guide", "research the skills"]):
             entities.requested_action = "prepare"
             return DetectedIntent(intent=IntentType.INTERVIEW_PREPARATION, entities=entities, confidence=0.9, detection_source=fallback_tag)
 
-        if any(k in lower for k in ["what interviews", "scheduled", "upcoming interview", "interviews this week", "schedule", "book", "reschedule", "cancel"]):
-            if any(k in lower for k in ["what interviews", "upcoming", "show", "list", "this week", "scheduled"]):
+        if any(k in lower for k in ["what interviews", "scheduled", "upcoming interview", "interviews this week", "pending interview", "interview approval", "approvals", "schedule", "book", "reschedule", "cancel"]):
+            if any(k in lower for k in ["what interviews", "upcoming", "pending", "approval", "show", "list", "this week", "scheduled"]):
                 entities.requested_action = "list"
             elif "reschedule" in lower or "move" in lower:
                 entities.requested_action = "reschedule"
@@ -199,6 +199,10 @@ class IntentDetector:
                 entities.requested_action = "schedule"
             return DetectedIntent(intent=IntentType.INTERVIEW_SCHEDULING, entities=entities, confidence=0.9, detection_source=fallback_tag)
 
+        if any(k in lower for k in ["integrity", "fullscreen", "tab visibility"]):
+            entities.requested_action = "report"
+            return DetectedIntent(intent=IntentType.INTERVIEW_INTEGRITY, entities=entities, confidence=0.85, detection_source=fallback_tag)
+
         if any(k in lower for k in ["summari", "summary", "feedback"]):
             entities.requested_action = "summarise"
             return DetectedIntent(intent=IntentType.INTERVIEW_SUMMARIZATION, entities=entities, confidence=0.85, detection_source=fallback_tag)
@@ -206,10 +210,6 @@ class IntentDetector:
         if any(k in lower for k in ["copilot", "live session"]):
             entities.requested_action = "assist"
             return DetectedIntent(intent=IntentType.INTERVIEW_COPILOT, entities=entities, confidence=0.85, detection_source=fallback_tag)
-
-        if any(k in lower for k in ["integrity", "fullscreen", "tab visibility"]):
-            entities.requested_action = "report"
-            return DetectedIntent(intent=IntentType.INTERVIEW_INTEGRITY, entities=entities, confidence=0.85, detection_source=fallback_tag)
 
         if any(k in lower for k in ["help", "what can you do", "how does"]) or re.search(r"\b(hi|hello)\b", lower):
             return DetectedIntent(intent=IntentType.GENERAL_QUESTION, entities=entities, confidence=0.8, detection_source=fallback_tag)

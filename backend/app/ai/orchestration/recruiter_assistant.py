@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.ai.intent.intent import IntentType
 from app.ai.guardrails.prompt_injection import wrap_untrusted_content
 from app.mcp.server import full_mcp, read_only_mcp
-from app.models.entities import ResearchExecution
+from app.models.entities import IntegrityEvent, ResearchExecution
 from app.security.permissions import Role
 from app.ai.providers.llm_service import llm_service
 from app.ai.skills.base import BaseSkill, SkillInput, SkillOutput
@@ -28,6 +28,7 @@ class WorkplaceRecruiterAssistantSkill(BaseSkill):
         IntentType.INTERVIEW_SCHEDULING.value,
         IntentType.INTERVIEW_PREPARATION.value,
         IntentType.INTERVIEW_SUMMARIZATION.value,
+        IntentType.INTERVIEW_INTEGRITY.value,
         IntentType.GENERAL_QUESTION.value,
     }
     input_schema = SkillInput
@@ -76,6 +77,9 @@ class WorkplaceRecruiterAssistantWorkflow:
 
         if intent == IntentType.INTERVIEW_SUMMARIZATION.value:
             return self._run_summarization_workflow(db, entities)
+
+        if intent == IntentType.INTERVIEW_INTEGRITY.value:
+            return self._run_integrity_workflow(db, entities)
 
         return {
             "status": "completed",
@@ -310,5 +314,53 @@ class WorkplaceRecruiterAssistantWorkflow:
             ),
             "data": {"summary": res, "kind": "summary"},
             "tool_calls": [{"tool": "get_transcript", "found": True}, {"tool": "save_interview_summary", "saved": True}],
+            "result_items": [],
+        }
+
+    def _run_integrity_workflow(self, db: Session, entities: Dict[str, Any]) -> Dict[str, Any]:
+        interview_id = entities.get("interview_id")
+        if interview_id:
+            rep = full_mcp.call_tool("get_integrity_report", Role.RECRUITER, {"interview_id": interview_id})
+            if not rep.get("ok"):
+                return {
+                    "status": "completed",
+                    "message": rep.get("error", "Interview not found."),
+                    "data": {},
+                    "tool_calls": [{"tool": "get_integrity_report", "ok": False}],
+                    "result_items": [],
+                }
+            data = rep["data"]
+            return {
+                "status": "completed",
+                "message": (
+                    f"Integrity report for Interview #{interview_id} ({data.get('candidate_name')}): "
+                    f"{data.get('total_events', 0)} advisory event(s) recorded. {data.get('note', '')}"
+                ),
+                "data": {"integrity_report": data, "kind": "integrity_report"},
+                "tool_calls": [{"tool": "get_integrity_report", "interview_id": interview_id}],
+                "result_items": [],
+            }
+
+        events = db.query(IntegrityEvent).order_by(IntegrityEvent.id.desc()).limit(10).all()
+        if not events:
+            return {
+                "status": "completed",
+                "message": "No integrity events are recorded in the workspace yet.",
+                "data": {"events": [], "kind": "integrity_events"},
+                "tool_calls": [{"tool": "get_integrity_report", "count": 0}],
+                "result_items": [],
+            }
+        lines = [f"- Interview #{e.interview_id}: {e.event_type} ({e.details})" for e in events[:5]]
+        return {
+            "status": "completed",
+            "message": f"Found {len(events)} advisory integrity event(s):\n" + "\n".join(lines),
+            "data": {
+                "events": [
+                    {"id": e.id, "interview_id": e.interview_id, "event_type": e.event_type, "details": e.details}
+                    for e in events
+                ],
+                "kind": "integrity_events",
+            },
+            "tool_calls": [{"tool": "get_integrity_report", "count": len(events)}],
             "result_items": [],
         }

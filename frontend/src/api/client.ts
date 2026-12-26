@@ -73,6 +73,7 @@ export const api = {
   getIntegrityReport: (interview_id: number) => request<any>(`/integrity/report/${interview_id}`),
   agentChat: (message: string, session_id = "recruiter-main") =>
     request<any>("/agent/chat", { method: "POST", body: JSON.stringify({ message, session_id }) }),
+  getAgentSuggestions: () => request<any>("/agent/suggestions"),
   getTools: () => request<any[]>("/agent/tools"),
   getSkills: () => request<any[]>("/agent/skills"),
   getWorkflows: () => request<any[]>("/workflows"),

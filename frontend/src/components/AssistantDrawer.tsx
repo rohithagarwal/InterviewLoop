@@ -1,5 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, CornerDownLeft, Mail, Sparkles, X } from "lucide-react";
+import {
+  BookOpen,
+  Briefcase,
+  Calendar,
+  Check,
+  CornerDownLeft,
+  EyeOff,
+  Headphones,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  X,
+} from "lucide-react";
 import { api } from "../api/client";
 
 interface Message {
@@ -7,6 +20,36 @@ interface Message {
   content: string;
   meta?: any;
   isError?: boolean;
+}
+
+interface PromptCategory {
+  id: string;
+  label: string;
+  icon: string;
+  prompts: string[];
+}
+
+const DEFAULT_WELCOME =
+  "Hi! I'm your InterviewLoop AI Coordinator. I can help you manage candidates, schedule interviews, prepare interview guides, and analyze interviews. What would you like to do?";
+
+function CategoryIcon({ name }: { name: string }) {
+  const cls = "h-3.5 w-3.5 text-accent";
+  switch (name) {
+    case "users":
+      return <Users className={cls} />;
+    case "briefcase":
+      return <Briefcase className={cls} />;
+    case "calendar":
+      return <Calendar className={cls} />;
+    case "book-open":
+      return <BookOpen className={cls} />;
+    case "headphones":
+      return <Headphones className={cls} />;
+    case "shield-check":
+      return <ShieldCheck className={cls} />;
+    default:
+      return <Sparkles className={cls} />;
+  }
 }
 
 function getSessionId(): string {
@@ -32,19 +75,33 @@ export default function AssistantDrawer({
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content:
-        "Ask me about open jobs, candidates, interviewer availability, scheduled interviews, or interview preparation questions.",
+      content: DEFAULT_WELCOME,
     },
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [providerLabel, setProviderLabel] = useState<string>("");
+  const [categories, setCategories] = useState<PromptCategory[]>([]);
+  const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
   const [draftEdits, setDraftEdits] = useState<Record<number, { subject: string; body: string }>>({});
   const inFlightRef = useRef(false);
 
   useEffect(() => {
     if (open) {
       api.getDemoStatus().then((st) => setProviderLabel(st.llm_provider || "")).catch(() => {});
+      api
+        .getAgentSuggestions()
+        .then((res) => {
+          if (Array.isArray(res?.categories)) setCategories(res.categories);
+          if (res?.welcome_message) {
+            setMessages((prev) =>
+              prev.length === 1 && prev[0].role === "assistant" && !prev[0].meta
+                ? [{ role: "assistant", content: res.welcome_message }]
+                : prev
+            );
+          }
+        })
+        .catch(() => {});
     }
   }, [open]);
 
@@ -58,8 +115,8 @@ export default function AssistantDrawer({
 
   if (!open) return null;
 
-  const send = async () => {
-    const query = input.trim();
+  const send = async (overrideText?: string) => {
+    const query = (overrideText ?? input).trim();
     if (!query || loading || inFlightRef.current) return;
     inFlightRef.current = true;
     setInput("");
@@ -97,7 +154,7 @@ export default function AssistantDrawer({
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-ink/20">
       <div
-        className="flex h-full w-full max-w-md flex-col border-l border-line bg-paper"
+        className="flex h-full w-full max-w-lg flex-col border-l border-line bg-paper"
         role="dialog"
         aria-label="InterviewLoop AI Coordinator"
       >
@@ -224,9 +281,82 @@ export default function AssistantDrawer({
                     </button>
                   </div>
                 )}
+                {m.role === "assistant" &&
+                  idx === messages.length - 1 &&
+                  Array.isArray(m.meta?.suggested_followups) &&
+                  m.meta.suggested_followups.length > 0 && (
+                    <div className="mt-2.5 border-t border-line pt-2">
+                      <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+                        Suggested follow-ups
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {m.meta.suggested_followups.map((fp: string) => (
+                          <button
+                            key={fp}
+                            type="button"
+                            disabled={loading}
+                            onClick={() => send(fp)}
+                            className="rounded-md border border-line bg-paper px-2 py-1 text-left text-[11px] text-ink transition hover:border-accent hover:bg-white disabled:opacity-50"
+                          >
+                            {fp}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
               </div>
             </div>
           ))}
+          {messages.length === 1 && categories.length > 0 && !suggestionsDismissed && (
+            <div className="space-y-2.5 pt-1" data-testid="initial-prompt-suggestions">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+                  Suggested prompts
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSuggestionsDismissed(true)}
+                  className="inline-flex items-center gap-1 text-[11px] text-ink-muted hover:text-ink"
+                >
+                  <EyeOff className="h-3 w-3" /> Hide
+                </button>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {categories.map((cat) => (
+                  <div key={cat.id} className="rounded-lg border border-line bg-white p-2.5">
+                    <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink">
+                      <CategoryIcon name={cat.icon} />
+                      <span>{cat.label}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      {cat.prompts.map((prompt) => (
+                        <button
+                          key={prompt}
+                          type="button"
+                          disabled={loading}
+                          onClick={() => send(prompt)}
+                          className="rounded border border-line/80 bg-paper px-2 py-1.5 text-left text-[11px] leading-snug text-ink transition hover:border-accent hover:bg-white disabled:opacity-50"
+                        >
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {messages.length === 1 && suggestionsDismissed && categories.length > 0 && (
+            <div>
+              <button
+                type="button"
+                onClick={() => setSuggestionsDismissed(false)}
+                className="text-xs font-medium text-accent hover:underline"
+              >
+                Show suggested prompts
+              </button>
+            </div>
+          )}
           {loading && <p className="text-xs text-ink-subtle">Processing request...</p>}
         </div>
 

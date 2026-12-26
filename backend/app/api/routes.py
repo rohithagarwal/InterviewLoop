@@ -9,6 +9,7 @@ from pypdf import PdfReader
 from sqlalchemy.orm import Session
 
 from app.ai.coordinator.agent import agent
+from app.ai.coordinator.prompt_suggestions import get_initial_prompt_categories
 from app.core.database import get_db
 from app.core.demo_seed import get_demo_status, reset_demo_data, seed_demo_data
 from app.ai.guardrails.approval import approval_service
@@ -641,6 +642,11 @@ def get_integrity_report(interview_id: int, db: Session = Depends(get_db)) -> Di
 @router.post("/agent/chat")
 def agent_chat(payload: AgentChatRequest, db: Session = Depends(get_db)) -> Dict[str, Any]:
     return agent.handle_message(db=db, message=payload.message, session_id=payload.session_id)
+
+
+@router.get("/agent/suggestions")
+def agent_suggestions(db: Session = Depends(get_db)) -> Dict[str, Any]:
+    return get_initial_prompt_categories(db)
 
 
 @router.get("/agent/tools")

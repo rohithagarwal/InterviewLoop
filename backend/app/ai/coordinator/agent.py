@@ -4,6 +4,7 @@ from typing import Any, Dict
 from sqlalchemy.orm import Session
 
 from app.ai.context.context_manager import context_manager
+from app.ai.coordinator.prompt_suggestions import get_contextual_followups
 from app.ai.intent.intent import IntentDetector, IntentValidator
 from app.ai.guardrails import guardrail_pipeline, record_guardrail_event
 from app.security.permissions import Role
@@ -74,6 +75,7 @@ class InterviewLoopAgent:
                     {"stage": "2. Guardrail check", "detail": f"BLOCKED by {guard_in.guardrail_id} ({guard_in.reason_code})"},
                 ],
                 "context": {},
+                "suggested_followups": get_contextual_followups(db, "blocked_by_guardrail", "blocked", {}, {}),
             }
 
         ctx = context_manager.load(db, session_id=session_id)
@@ -119,9 +121,8 @@ class InterviewLoopAgent:
                 "data": {},
                 "tool_calls": [],
                 "context": ctx.last_entities,
+                "suggested_followups": get_contextual_followups(db, detected.intent.value, status, {}, {}),
             }
-
-        # 2. If read-only notice applies to a mutation or non-read-only tab, return grounded guidance
         if validation.read_only_notice:
             context_manager.append_turn(ctx, "assistant", validation.read_only_notice)
             context_manager.save(db, ctx)
@@ -148,6 +149,7 @@ class InterviewLoopAgent:
                 "data": {},
                 "tool_calls": [],
                 "context": ctx.last_entities,
+                "suggested_followups": get_contextual_followups(db, detected.intent.value, "completed", {}, {}),
             }
 
         # 3. Select and execute skill through SkillSelector & SkillExecutor
@@ -248,6 +250,13 @@ class InterviewLoopAgent:
                 "tool_calls": result.get("tool_calls", []),
                 "execution_trace": execution_trace,
                 "context": ctx.last_entities,
+                "suggested_followups": get_contextual_followups(
+                    db=db,
+                    intent=detected.intent.value,
+                    status=result.get("status", "completed"),
+                    entities=entities_dict,
+                    data=result.get("data", {}),
+                ),
             }
         except Exception as exc:
             duration_ms = int((time.perf_counter() - t0) * 1000)
@@ -274,6 +283,7 @@ class InterviewLoopAgent:
                 "data": {},
                 "tool_calls": [],
                 "context": ctx.last_entities,
+                "suggested_followups": get_contextual_followups(db, detected.intent.value, "failed", {}, {}),
             }
 
 
