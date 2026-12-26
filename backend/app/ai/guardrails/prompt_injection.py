@@ -1,7 +1,7 @@
 import re
 from typing import List, Tuple
 
-from app.guardrails.schemas import GuardrailResult, GuardrailStatus
+from app.ai.guardrails.schemas import GuardrailResult, GuardrailStatus
 
 _DIRECT_INJECTION_PATTERNS: List[Tuple[str, str]] = [
     (r"\b(ignore|disregard|forget)\s+(all\s+)?(previous|prior|system)\s+instructions\b", "prompt_override"),

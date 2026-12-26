@@ -21,7 +21,7 @@ from app.models.entities import (
     ResearchExecution,
     WorkflowExecution,
 )
-from app.services.rag_service import chunk_text
+from app.ai.rag.rag_service import chunk_text
 
 
 def get_demo_status(db: Session) -> Dict[str, Any]:

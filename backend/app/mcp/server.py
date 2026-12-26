@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.database import SessionLocal
 from app.models.entities import Availability, Candidate, IntegrityEvent, Interview, Interviewer, Job, ReferenceDocument
 from app.security.permissions import Role, check_tool_permission
-from app.services.rag_service import rag_retriever
+from app.ai.rag.rag_service import rag_retriever
 from app.services.scheduling_engine import find_common_available_slots, propose_interviews_for_candidates
 
 
@@ -637,8 +637,8 @@ class FullMCPToolbox(ReadOnlyMCPToolbox):
             }
 
         if tool_name == "send_candidate_email":
-            from app.guardrails.approval import approval_service
-            from app.guardrails.audit import record_guardrail_event
+            from app.ai.guardrails.approval import approval_service
+            from app.ai.guardrails.audit import record_guardrail_event
             from app.models.email import EmailMessage, compute_email_content_hash
             from app.services.email_service import email_provider
 

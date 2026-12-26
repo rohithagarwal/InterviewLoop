@@ -20,7 +20,7 @@ from app.models import email as _email_models  # noqa: E402, F401
 from app.models import guardrail as _guardrail_models  # noqa: E402, F401
 from app.services import email_service  # noqa: E402
 from app.services.email_service import EmailSendResult  # noqa: E402
-from app.skills.registry_init import register_all_skills  # noqa: E402
+from app.ai.skills.registry_init import register_all_skills  # noqa: E402
 
 _e_engine = create_engine(f"sqlite:///{EMAIL_DB.as_posix()}", connect_args={"check_same_thread": False}, future=True)
 _ESession = sessionmaker(autocommit=False, autoflush=False, bind=_e_engine, future=True)

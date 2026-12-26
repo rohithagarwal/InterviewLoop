@@ -79,7 +79,7 @@ class GeminiLLMProvider(LLMProvider):
             )
 
         try:
-            from app.guardrails.rate_limits import llm_rate_limiter
+            from app.ai.guardrails.rate_limits import llm_rate_limiter
             if not llm_rate_limiter.check("global_llm").is_allowed:
                 return LLMResult(
                     ok=False,
@@ -151,7 +151,7 @@ class GeminiLLMProvider(LLMProvider):
                 provider=self.name,
             )
         try:
-            from app.guardrails.rate_limits import llm_rate_limiter
+            from app.ai.guardrails.rate_limits import llm_rate_limiter
             if not llm_rate_limiter.check("global_llm").is_allowed:
                 return LLMResult(
                     ok=False,

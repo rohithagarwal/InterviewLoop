@@ -3,7 +3,7 @@ import time
 from collections import defaultdict, deque
 from typing import Deque, Dict
 
-from app.guardrails.schemas import GuardrailResult, GuardrailStatus
+from app.ai.guardrails.schemas import GuardrailResult, GuardrailStatus
 
 MAX_TOOL_CALLS_PER_REQUEST = 8
 MAX_TRANSCRIPT_CHARS = 50000

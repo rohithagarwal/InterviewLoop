@@ -1,7 +1,7 @@
 import re
 from typing import List, Tuple
 
-from app.guardrails.schemas import GuardrailResult, GuardrailStatus
+from app.ai.guardrails.schemas import GuardrailResult, GuardrailStatus
 
 _PROHIBITED_DECISION_REQUESTS: List[Tuple[str, str]] = [
     (r"\b(automatically|auto)\s+(reject|select|hire|shortlist|eliminate|disqualify)\b", "autonomous_hiring_decision"),

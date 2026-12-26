@@ -1,12 +1,12 @@
 from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 
-from app.guardrails.hiring_fairness import validate_fairness_output
-from app.guardrails.prompt_injection import wrap_untrusted_content
+from app.ai.guardrails.hiring_fairness import validate_fairness_output
+from app.ai.guardrails.prompt_injection import wrap_untrusted_content
 from app.mcp.registry import mcp_registry
 from app.security.permissions import Role
-from app.services.llm_service import llm_service
-from app.skills.base import BaseSkill
+from app.ai.providers.llm_service import llm_service
+from app.ai.skills.base import BaseSkill
 
 
 class InterviewSummarySkill(BaseSkill):

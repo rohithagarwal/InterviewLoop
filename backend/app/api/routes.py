@@ -8,12 +8,12 @@ from fastapi.responses import StreamingResponse
 from pypdf import PdfReader
 from sqlalchemy.orm import Session
 
-from app.agents.agent import agent
+from app.ai.coordinator.agent import agent
 from app.core.database import get_db
 from app.core.demo_seed import get_demo_status, reset_demo_data, seed_demo_data
-from app.guardrails.approval import approval_service
-from app.guardrails.audit import record_guardrail_event
-from app.guardrails.rate_limits import MAX_TRANSCRIPT_CHARS
+from app.ai.guardrails.approval import approval_service
+from app.ai.guardrails.audit import record_guardrail_event
+from app.ai.guardrails.rate_limits import MAX_TRANSCRIPT_CHARS
 from app.mcp.registry import mcp_registry
 from app.mcp.server import full_mcp, read_only_mcp
 from app.models.guardrail import ApprovalRequest, GuardrailAuditLog
@@ -58,8 +58,8 @@ from app.schemas.domain import (
 )
 from app.security.permissions import Role
 from app.services.scheduling_engine import propose_interviews_for_candidates
-from app.skills.base import skill_registry
-from app.skills.integrity_skill import InterviewIntegritySkill
+from app.ai.skills.base import skill_registry
+from app.ai.skills.integrity_skill import InterviewIntegritySkill
 
 router = APIRouter(prefix="/api")
 

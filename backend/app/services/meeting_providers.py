@@ -9,9 +9,9 @@ import httpx
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
-from app.guardrails.hiring_fairness import validate_fairness_output
-from app.guardrails.prompt_injection import detect_embedded_injection, wrap_untrusted_content
-from app.services.llm_service import llm_service
+from app.ai.guardrails.hiring_fairness import validate_fairness_output
+from app.ai.guardrails.prompt_injection import detect_embedded_injection, wrap_untrusted_content
+from app.ai.providers.llm_service import llm_service
 
 
 def detect_meeting_platform(url: str) -> str:

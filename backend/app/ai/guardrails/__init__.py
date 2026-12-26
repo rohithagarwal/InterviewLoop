@@ -1,4 +1,4 @@
-from app.guardrails.pipeline import (
+from app.ai.guardrails.pipeline import (
     GuardrailResult,
     GuardrailStatus,
     approval_service,

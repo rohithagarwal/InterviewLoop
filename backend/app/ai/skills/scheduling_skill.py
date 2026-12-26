@@ -3,8 +3,8 @@ from sqlalchemy.orm import Session
 
 from app.mcp.registry import mcp_registry
 from app.security.permissions import Role
-from app.skills.base import BaseSkill
-from app.workflows.orchestrator import WorkflowStep, orchestrator
+from app.ai.skills.base import BaseSkill
+from app.ai.orchestration.orchestrator import WorkflowStep, orchestrator
 
 
 class InterviewSchedulingSkill(BaseSkill):

@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.mcp.server import read_only_mcp
 from app.security.permissions import Role
-from app.skills.base import BaseSkill, SkillInput, SkillOutput
+from app.ai.skills.base import BaseSkill, SkillInput, SkillOutput
 
 
 class CandidateSearchSkill(BaseSkill):

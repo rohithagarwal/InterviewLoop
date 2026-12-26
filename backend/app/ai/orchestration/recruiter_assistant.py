@@ -1,20 +1,20 @@
 from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 
-from app.agents.intent import IntentType
-from app.guardrails.prompt_injection import wrap_untrusted_content
+from app.ai.intent.intent import IntentType
+from app.ai.guardrails.prompt_injection import wrap_untrusted_content
 from app.mcp.server import full_mcp, read_only_mcp
 from app.models.entities import ResearchExecution
 from app.security.permissions import Role
-from app.services.llm_service import llm_service
-from app.skills.base import BaseSkill, SkillInput, SkillOutput
-from app.skills.domain_skills import (
+from app.ai.providers.llm_service import llm_service
+from app.ai.skills.base import BaseSkill, SkillInput, SkillOutput
+from app.ai.skills.domain_skills import (
     CandidateSearchSkill,
     InterviewerAvailabilitySkill,
     JobManagementSkill,
 )
-from app.skills.summary_skill import InterviewSummarySkill
-from app.workflows.orchestrator import WorkflowStep, orchestrator
+from app.ai.skills.summary_skill import InterviewSummarySkill
+from app.ai.orchestration.orchestrator import WorkflowStep, orchestrator
 
 
 class WorkplaceRecruiterAssistantSkill(BaseSkill):

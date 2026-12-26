@@ -3,13 +3,13 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.guardrails.approval import approval_service
+from app.ai.guardrails.approval import approval_service
 from app.mcp.server import full_mcp
 from app.models.email import EmailMessage
 from app.models.entities import Interview
 from app.security.permissions import Role
-from app.services.llm_service import llm_service
-from app.skills.base import BaseSkill, SkillInput, SkillOutput
+from app.ai.providers.llm_service import llm_service
+from app.ai.skills.base import BaseSkill, SkillInput, SkillOutput
 
 
 class _DraftSchema(BaseModel):

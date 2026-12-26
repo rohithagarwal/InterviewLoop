@@ -15,17 +15,17 @@ if GUARD_DB.exists():
 
 from app.core.database import Base, get_db  # noqa: E402
 from app.core.demo_seed import seed_demo_data  # noqa: E402
-from app.guardrails.approval import approval_service  # noqa: E402
-from app.guardrails.hiring_fairness import validate_fairness_output  # noqa: E402
-from app.guardrails.prompt_injection import detect_embedded_injection, wrap_untrusted_content  # noqa: E402
-from app.guardrails.rate_limits import SlidingWindowRateLimiter  # noqa: E402
+from app.ai.guardrails.approval import approval_service  # noqa: E402
+from app.ai.guardrails.hiring_fairness import validate_fairness_output  # noqa: E402
+from app.ai.guardrails.prompt_injection import detect_embedded_injection, wrap_untrusted_content  # noqa: E402
+from app.ai.guardrails.rate_limits import SlidingWindowRateLimiter  # noqa: E402
 from app.main import app  # noqa: E402
 from app.mcp.server import read_only_mcp  # noqa: E402
 from app.models import guardrail as _guardrail_models  # noqa: E402, F401
 from app.models import meeting as _meeting_models  # noqa: E402, F401
 from app.security.permissions import Role  # noqa: E402
 from app.services.storage_service import StorageService  # noqa: E402
-from app.skills.registry_init import register_all_skills  # noqa: E402
+from app.ai.skills.registry_init import register_all_skills  # noqa: E402
 
 _g_engine = create_engine(f"sqlite:///{GUARD_DB.as_posix()}", connect_args={"check_same_thread": False}, future=True)
 _GSession = sessionmaker(autocommit=False, autoflush=False, bind=_g_engine, future=True)

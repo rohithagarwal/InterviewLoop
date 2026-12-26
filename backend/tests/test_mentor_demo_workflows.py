@@ -16,7 +16,7 @@ if MENTOR_DB.exists():
 
 from app.core.database import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
-from app.skills.registry_init import register_all_skills  # noqa: E402
+from app.ai.skills.registry_init import register_all_skills  # noqa: E402
 
 _m_engine = create_engine(f"sqlite:///{MENTOR_DB.as_posix()}", connect_args={"check_same_thread": False}, future=True)
 _MSession = sessionmaker(autocommit=False, autoflush=False, bind=_m_engine, future=True)

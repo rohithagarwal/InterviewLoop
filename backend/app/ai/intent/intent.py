@@ -4,10 +4,10 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.agents.context_manager import ContextState, context_manager
+from app.ai.context.context_manager import ContextState, context_manager
 from app.models.entities import Candidate, Interview, Interviewer, Job
 from app.security.permissions import Role
-from app.services.llm_service import llm_service
+from app.ai.providers.llm_service import llm_service
 
 
 class IntentType(str, Enum):

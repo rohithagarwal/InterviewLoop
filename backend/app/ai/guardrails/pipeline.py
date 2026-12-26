@@ -1,9 +1,9 @@
-from app.guardrails.approval import approval_service
-from app.guardrails.audit import record_guardrail_event
-from app.guardrails.hiring_fairness import check_hiring_fairness_request, validate_fairness_output
-from app.guardrails.prompt_injection import detect_embedded_injection, inspect_user_input, wrap_untrusted_content
-from app.guardrails.rate_limits import agent_rate_limiter, llm_rate_limiter
-from app.guardrails.schemas import GuardrailResult, GuardrailStatus
+from app.ai.guardrails.approval import approval_service
+from app.ai.guardrails.audit import record_guardrail_event
+from app.ai.guardrails.hiring_fairness import check_hiring_fairness_request, validate_fairness_output
+from app.ai.guardrails.prompt_injection import detect_embedded_injection, inspect_user_input, wrap_untrusted_content
+from app.ai.guardrails.rate_limits import agent_rate_limiter, llm_rate_limiter
+from app.ai.guardrails.schemas import GuardrailResult, GuardrailStatus
 
 
 class GuardrailPipeline:

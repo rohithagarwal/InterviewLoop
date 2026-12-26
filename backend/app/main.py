@@ -9,7 +9,7 @@ from app.core.database import Base, check_database_ready, engine
 from app.models import email as _email_models  # noqa: F401
 from app.models import guardrail as _guardrail_models  # noqa: F401
 from app.models import meeting as _meeting_models  # noqa: F401
-from app.skills.registry_init import register_all_skills
+from app.ai.skills.registry_init import register_all_skills
 
 
 @asynccontextmanager

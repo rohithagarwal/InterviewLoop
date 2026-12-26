@@ -16,14 +16,14 @@ PHASE2_DB = BACKEND_DIR / "tests" / "test_phase2_runtime.db"
 if PHASE2_DB.exists():
     PHASE2_DB.unlink()
 
-from app.agents.intent import DetectedIntent, IntentType  # noqa: E402
+from app.ai.intent.intent import DetectedIntent, IntentType  # noqa: E402
 from app.core.database import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.mcp.server import ListJobsInput, read_only_mcp  # noqa: E402
 from app.security.permissions import Role  # noqa: E402
-from app.services.llm_service import GeminiLLMProvider, LLMProvider, LLMResult, llm_service  # noqa: E402
-from app.skills.base import skill_executor, skill_selector  # noqa: E402
-from app.skills.registry_init import register_all_skills  # noqa: E402
+from app.ai.providers.llm_service import GeminiLLMProvider, LLMProvider, LLMResult, llm_service  # noqa: E402
+from app.ai.skills.base import skill_executor, skill_selector  # noqa: E402
+from app.ai.skills.registry_init import register_all_skills  # noqa: E402
 
 _p2_engine = create_engine(f"sqlite:///{PHASE2_DB.as_posix()}", connect_args={"check_same_thread": False}, future=True)
 _P2Session = sessionmaker(autocommit=False, autoflush=False, bind=_p2_engine, future=True)

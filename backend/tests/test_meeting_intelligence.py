@@ -30,8 +30,8 @@ from app.services.meeting_providers import (  # noqa: E402
     detect_meeting_platform,
 )
 from app.services.storage_service import StorageService  # noqa: E402
-from app.skills.base import skill_executor, skill_selector  # noqa: E402
-from app.skills.registry_init import register_all_skills  # noqa: E402
+from app.ai.skills.base import skill_executor, skill_selector  # noqa: E402
+from app.ai.skills.registry_init import register_all_skills  # noqa: E402
 
 _mi_engine = create_engine(f"sqlite:///{MI_DB.as_posix()}", connect_args={"check_same_thread": False}, future=True)
 _MISession = sessionmaker(autocommit=False, autoflush=False, bind=_mi_engine, future=True)

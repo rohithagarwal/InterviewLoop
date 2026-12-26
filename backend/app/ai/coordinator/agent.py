@@ -3,12 +3,12 @@ import uuid
 from typing import Any, Dict
 from sqlalchemy.orm import Session
 
-from app.agents.context_manager import context_manager
-from app.agents.intent import IntentDetector, IntentValidator
-from app.guardrails import guardrail_pipeline, record_guardrail_event
+from app.ai.context.context_manager import context_manager
+from app.ai.intent.intent import IntentDetector, IntentValidator
+from app.ai.guardrails import guardrail_pipeline, record_guardrail_event
 from app.security.permissions import Role
-from app.skills.base import skill_executor, skill_selector
-from app.workflows.orchestrator import WorkflowState, orchestrator
+from app.ai.skills.base import skill_executor, skill_selector
+from app.ai.orchestration.orchestrator import WorkflowState, orchestrator
 
 
 class InterviewLoopAgent:

@@ -18,7 +18,7 @@ if TEST_DB.exists():
 from app.main import app  # noqa: E402
 from app.core.database import Base, get_db  # noqa: E402
 from app.core.seed import seed_database  # noqa: E402
-from app.skills.registry_init import register_all_skills  # noqa: E402
+from app.ai.skills.registry_init import register_all_skills  # noqa: E402
 
 _il_engine = create_engine(
     f"sqlite:///{TEST_DB.as_posix()}",
