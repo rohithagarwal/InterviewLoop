@@ -80,7 +80,6 @@ export default function AssistantDrawer({
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [providerLabel, setProviderLabel] = useState<string>("");
   const [categories, setCategories] = useState<PromptCategory[]>([]);
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
   const [draftEdits, setDraftEdits] = useState<Record<number, { subject: string; body: string }>>({});
@@ -88,7 +87,6 @@ export default function AssistantDrawer({
 
   useEffect(() => {
     if (open) {
-      api.getDemoStatus().then((st) => setProviderLabel(st.llm_provider || "")).catch(() => {});
       api
         .getAgentSuggestions()
         .then((res) => {
@@ -162,11 +160,6 @@ export default function AssistantDrawer({
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-accent" />
             <span className="text-sm font-semibold text-ink">AI Coordinator</span>
-            {providerLabel && (
-              <span className="rounded border border-line bg-paper px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
-                {providerLabel}
-              </span>
-            )}
           </div>
           <button
             onClick={onClose}
