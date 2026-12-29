@@ -133,12 +133,26 @@ def test_transcript_summarisation_and_feedback_editing(client: TestClient):
     sum_res = client.post(f"/api/intelligence/summarise/{target['id']}").json()
     assert sum_res["status"] == "completed"
     assert sum_res["feedback_draft"]["status"] == "draft"
+    criteria = sum_res["feedback_draft"]["evaluation_criteria"]
+    assert 4 <= len(criteria) <= 5
+    assert all(0 <= c["score"] <= 10 for c in criteria)
+    assert len(sum_res["feedback_draft"]["improvement_suggestions"]) >= 1
 
+    criteria[0]["score"] = 9.0
     fb_res = client.patch(
         f"/api/intelligence/feedback/{target['id']}",
-        json={"technical_feedback": "Clear explanation of virtual DOM.", "status": "finalised", "reviewed_by": "Meera"},
+        json={
+            "technical_feedback": "Clear explanation of virtual DOM.",
+            "evaluation_criteria": criteria,
+            "improvement_suggestions": ["Practice fiber scheduling internals."],
+            "status": "finalised",
+            "reviewed_by": "Meera",
+        },
     ).json()
     assert fb_res["status"] == "finalised"
+    intel = client.get(f"/api/intelligence/interviews/{target['id']}").json()
+    assert intel["feedback"]["evaluation_criteria"][0]["score"] == 9.0
+    assert intel["feedback"]["improvement_suggestions"] == ["Practice fiber scheduling internals."]
 
 
 def test_integrity_events_and_report(client: TestClient):

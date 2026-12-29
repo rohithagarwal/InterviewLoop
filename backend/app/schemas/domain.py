@@ -194,6 +194,8 @@ class FeedbackUpdateRequest(BaseModel):
     areas_of_concern: Optional[List[str]] = None
     technical_feedback: Optional[str] = None
     additional_notes: Optional[str] = None
+    evaluation_criteria: Optional[List[Dict[str, Any]]] = None
+    improvement_suggestions: Optional[List[str]] = None
     status: Optional[str] = None
     reviewed_by: Optional[str] = None
 

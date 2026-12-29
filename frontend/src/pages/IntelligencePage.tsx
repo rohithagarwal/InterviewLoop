@@ -4,12 +4,21 @@ import { api } from "../api/client";
 import { EmptyState, Notice, PageHeader, StatusBadge } from "../components/ui";
 import { Interview } from "../types";
 
+interface CriterionScore {
+  criterion: string;
+  score: number;
+  max_score?: number;
+  rationale?: string;
+}
+
 export default function IntelligencePage() {
   const [interviews, setInterviews] = useState<Interview[]>([]);
   const [selectedId, setSelectedId] = useState<number | "">("");
   const [intel, setIntel] = useState<any>(null);
   const [summaryText, setSummaryText] = useState("");
   const [techFeedback, setTechFeedback] = useState("");
+  const [criteria, setCriteria] = useState<CriterionScore[]>([]);
+  const [improvementsText, setImprovementsText] = useState("");
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
 
@@ -18,6 +27,10 @@ export default function IntelligencePage() {
     setIntel(res);
     setSummaryText(res.summary?.concise_summary || "");
     setTechFeedback(res.feedback?.technical_feedback || "");
+    const rawCrit = res.feedback?.evaluation_criteria || res.summary?.technical_observations?.evaluation_criteria || [];
+    setCriteria(rawCrit);
+    const rawImp = res.feedback?.improvement_suggestions || res.summary?.technical_observations?.improvement_suggestions || [];
+    setImprovementsText(Array.isArray(rawImp) ? rawImp.join("\n") : "");
   };
 
   useEffect(() => {
@@ -53,6 +66,11 @@ export default function IntelligencePage() {
     if (intel?.feedback) {
       await api.updateFeedback(Number(selectedId), {
         technical_feedback: techFeedback,
+        evaluation_criteria: criteria,
+        improvement_suggestions: improvementsText
+          .split("\n")
+          .map((s) => s.trim())
+          .filter(Boolean),
         status: finalise ? "finalised" : "draft",
         reviewed_by: "Recruiter",
       });
@@ -168,10 +186,74 @@ export default function IntelligencePage() {
                   <div>
                     <label className="mb-1 block text-xs font-medium text-ink-muted">Technical feedback</label>
                     <textarea
-                      rows={4}
+                      rows={3}
                       value={techFeedback}
                       onChange={(e) => setTechFeedback(e.target.value)}
                       className="w-full rounded-md border border-line bg-paper p-3 text-sm leading-relaxed focus:border-accent focus:outline-none"
+                    />
+                  </div>
+
+                  {criteria.length > 0 && (
+                    <div className="space-y-2.5 rounded-md border border-line bg-paper p-3.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-ink">
+                          AI Suggested Evaluation Criteria (Editable /10)
+                        </span>
+                        <span className="rounded border border-line bg-white px-2 py-0.5 font-mono text-xs font-semibold text-accent">
+                          Avg:{" "}
+                          {(
+                            criteria.reduce((acc, c) => acc + Number(c.score || 0), 0) / criteria.length
+                          ).toFixed(1)}{" "}
+                          / 10
+                        </span>
+                      </div>
+                      <div className="space-y-2">
+                        {criteria.map((item, idx) => (
+                          <div key={item.criterion} className="rounded border border-line bg-white p-2.5 text-xs">
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="font-medium text-ink">{item.criterion}</span>
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={10}
+                                  step={0.5}
+                                  aria-label={`Score for ${item.criterion}`}
+                                  value={item.score}
+                                  onChange={(e) => {
+                                    const val = Math.max(0, Math.min(10, Number(e.target.value) || 0));
+                                    setCriteria((prev) =>
+                                      prev.map((c, i) => (i === idx ? { ...c, score: val } : c))
+                                    );
+                                  }}
+                                  className="w-16 rounded border border-line bg-paper px-2 py-0.5 text-right font-mono text-xs font-semibold text-ink focus:border-accent focus:outline-none"
+                                />
+                                <span className="text-ink-subtle">/ 10</span>
+                              </div>
+                            </div>
+                            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-stonebg">
+                              <div
+                                className="h-full bg-accent transition-all"
+                                style={{ width: `${Math.max(0, Math.min(100, (Number(item.score) / 10) * 100))}%` }}
+                              />
+                            </div>
+                            {item.rationale && <p className="mt-1 text-[11px] text-ink-muted">{item.rationale}</p>}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-ink-muted">
+                      Improvement suggestions (one per line)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={improvementsText}
+                      onChange={(e) => setImprovementsText(e.target.value)}
+                      placeholder="Actionable improvement suggestions for the candidate..."
+                      className="w-full rounded-md border border-line bg-paper p-3 text-xs leading-relaxed focus:border-accent focus:outline-none"
                     />
                   </div>
                   <div className="flex flex-wrap gap-2">

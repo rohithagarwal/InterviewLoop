@@ -582,6 +582,8 @@ def get_interview_intelligence(interview_id: int, db: Session = Depends(get_db))
             "areas_of_concern": fb.areas_of_concern,
             "technical_feedback": fb.technical_feedback,
             "additional_notes": fb.additional_notes,
+            "evaluation_criteria": (sm.technical_observations or {}).get("evaluation_criteria", []) if sm else [],
+            "improvement_suggestions": (sm.technical_observations or {}).get("improvement_suggestions", []) if sm else [],
             "status": fb.status,
             "reviewed_by": fb.reviewed_by,
         } if fb else None,
@@ -610,8 +612,29 @@ def update_feedback(interview_id: int, payload: FeedbackUpdateRequest, db: Sessi
     fb = db.query(InterviewFeedback).filter(InterviewFeedback.interview_id == interview_id).first()
     if not fb:
         raise HTTPException(status_code=404, detail="Feedback not found.")
-    for k, v in payload.model_dump(exclude_unset=True).items():
+    data = payload.model_dump(exclude_unset=True)
+    eval_criteria = data.pop("evaluation_criteria", None)
+    improvement_suggestions = data.pop("improvement_suggestions", None)
+    for k, v in data.items():
         setattr(fb, k, v)
+    if eval_criteria is not None or improvement_suggestions is not None:
+        sm = db.query(InterviewSummary).filter(InterviewSummary.interview_id == interview_id).first()
+        if sm:
+            obs = dict(sm.technical_observations or {})
+            if eval_criteria is not None:
+                cleaned = []
+                for item in eval_criteria[:5]:
+                    score = max(0.0, min(10.0, float(item.get("score", 0))))
+                    cleaned.append({
+                        "criterion": str(item.get("criterion", "Criterion")),
+                        "score": round(score, 1),
+                        "max_score": 10,
+                        "rationale": str(item.get("rationale", "")),
+                    })
+                obs["evaluation_criteria"] = cleaned
+            if improvement_suggestions is not None:
+                obs["improvement_suggestions"] = [str(s).strip() for s in improvement_suggestions if str(s).strip()]
+            sm.technical_observations = obs
     if payload.status == "finalised":
         fb.finalised_at = datetime.utcnow()
     db.commit()

@@ -47,7 +47,9 @@ class InterviewSummarySkill(BaseSkill):
                 "Return JSON keys: topics_covered (list), questions_asked (list), candidate_response_summaries (list), "
                 "concepts_explained_correctly (list), incomplete_explanations (list), candidate_examples (list), "
                 "areas_requiring_assessment (list), suggested_follow_up_questions (list), concise_summary (string), "
-                "observed_strengths (list), areas_of_concern (list), technical_feedback (string)."
+                "observed_strengths (list), areas_of_concern (list), technical_feedback (string), "
+                "evaluation_criteria (list of 5 objects with keys: criterion, score (number 0-10), rationale), "
+                "improvement_suggestions (list of 3-4 actionable improvement strings)."
             ),
             system_instruction="You are InterviewLoop's Interview Intelligence engine. Ground all observations in transcript evidence.",
         )
@@ -69,6 +71,11 @@ class InterviewSummarySkill(BaseSkill):
                 concise = "Summary held by fairness guardrail; human review required."
             if not validate_fairness_output(tech_fb).is_allowed:
                 tech_fb = "Feedback draft held by fairness guardrail; human review required."
+            raw_criteria = llm_out.get("evaluation_criteria") or []
+            eval_criteria = self._normalize_criteria(raw_criteria, correct, incomplete, examples, topics)
+            improvement_suggestions = [str(s) for s in (llm_out.get("improvement_suggestions") or []) if str(s).strip()][:5]
+            if not improvement_suggestions:
+                improvement_suggestions = self._default_improvements(incomplete, topics)
         else:
             questions = [
                 seg["text"] for seg in segments
@@ -109,6 +116,8 @@ class InterviewSummarySkill(BaseSkill):
             strengths = correct[:2] or ["Engaged clearly with interviewer questions."]
             concerns = incomplete[:2] or ["No explicit gaps flagged in transcript; confirm depth in next stage."]
             tech_fb = f"Observed evidence across {', '.join(topics) if topics else 'core topics'}. Drafted for human review."
+            eval_criteria = self._normalize_criteria([], correct, incomplete, examples, topics)
+            improvement_suggestions = self._default_improvements(incomplete, topics)
 
         overview = {
             "candidate": details.get("candidate_name"),
@@ -126,6 +135,8 @@ class InterviewSummarySkill(BaseSkill):
             "concepts_explained_correctly": correct,
             "incomplete_explanations": incomplete,
             "candidate_examples": examples,
+            "evaluation_criteria": eval_criteria,
+            "improvement_suggestions": improvement_suggestions,
         }
 
         mcp_registry.execute(
@@ -167,10 +178,81 @@ class InterviewSummarySkill(BaseSkill):
                 "observed_strengths": strengths,
                 "areas_of_concern": concerns,
                 "technical_feedback": tech_fb,
+                "evaluation_criteria": eval_criteria,
+                "improvement_suggestions": improvement_suggestions,
                 "status": "draft",
             },
             "message": f"Generated grounded summary and draft feedback for Interview #{interview_id}.",
         }
+
+    def _normalize_criteria(
+        self,
+        raw: List[Dict[str, Any]],
+        correct: List[str],
+        incomplete: List[str],
+        examples: List[str],
+        topics: List[str],
+    ) -> List[Dict[str, Any]]:
+        if isinstance(raw, list) and len(raw) >= 4:
+            cleaned: List[Dict[str, Any]] = []
+            for item in raw[:5]:
+                if not isinstance(item, dict):
+                    continue
+                score = float(item.get("score", 7.0))
+                score = round(max(0.0, min(10.0, score)), 1)
+                cleaned.append({
+                    "criterion": str(item.get("criterion", "Technical Criterion")),
+                    "score": score,
+                    "max_score": 10,
+                    "rationale": str(item.get("rationale", "Grounded in transcript evidence.")),
+                })
+            if len(cleaned) >= 4:
+                return cleaned
+
+        base = 7.0 + min(1.5, 0.5 * len(correct)) - min(1.5, 0.5 * len(incomplete))
+        ex_bonus = 0.5 if examples else 0.0
+        topic_str = ", ".join(topics[:2]) if topics else "core technical topics"
+        return [
+            {
+                "criterion": "Technical Depth & Core Concepts",
+                "score": round(max(1.0, min(10.0, base + 0.5)), 1),
+                "max_score": 10,
+                "rationale": f"Evaluated across {topic_str} based on {len(correct)} accurate explanation(s).",
+            },
+            {
+                "criterion": "Problem Solving & Debugging",
+                "score": round(max(1.0, min(10.0, base)), 1),
+                "max_score": 10,
+                "rationale": "Reflects structured reasoning and handling of edge cases during questioning.",
+            },
+            {
+                "criterion": "Practical Experience & Examples",
+                "score": round(max(1.0, min(10.0, base + ex_bonus)), 1),
+                "max_score": 10,
+                "rationale": f"Supported by {len(examples)} concrete project/production example(s) in transcript.",
+            },
+            {
+                "criterion": "System Design & Scalability",
+                "score": round(max(1.0, min(10.0, base - (0.5 if incomplete else 0.0))), 1),
+                "max_score": 10,
+                "rationale": "Assesses architecture trade-offs, reliability, and production readiness.",
+            },
+            {
+                "criterion": "Communication & Clarity",
+                "score": round(max(1.0, min(10.0, 7.5 if correct else 6.5)), 1),
+                "max_score": 10,
+                "rationale": "Clarity of explanations and responsiveness to interviewer follow-ups.",
+            },
+        ]
+
+    def _default_improvements(self, incomplete: List[str], topics: List[str]) -> List[str]:
+        suggestions: List[str] = []
+        if incomplete:
+            suggestions.append(f"Deepen understanding of areas flagged as incomplete: {incomplete[0][:90]}.")
+        if topics:
+            suggestions.append(f"Practice explaining production trade-offs and failure modes in {topics[0]}.")
+        suggestions.append("Provide concrete metrics, latency/scale numbers, and testing strategies when describing past projects.")
+        return suggestions[:4]
 
     def _extract_topics(self, text: str) -> List[str]:
         keywords = [
