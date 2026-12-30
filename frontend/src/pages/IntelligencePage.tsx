@@ -195,9 +195,10 @@ export default function IntelligencePage() {
 
                   {criteria.length > 0 && (
                     <div className="space-y-2.5 rounded-md border border-line bg-paper p-3.5">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-ink">
                           AI Suggested Evaluation Criteria (Editable /10)
+                          {intel.interview?.job_title ? ` · ${intel.interview.job_title}` : ""}
                         </span>
                         <span className="rounded border border-line bg-white px-2 py-0.5 font-mono text-xs font-semibold text-accent">
                           Avg:{" "}
