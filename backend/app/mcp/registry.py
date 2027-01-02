@@ -502,6 +502,10 @@ class MCPToolRegistry:
             counts[et] = counts.get(et, 0) + 1
 
         consent_ok = any(ev["consent_acknowledged"] for ev in events)
+        preflight_events = [
+            ev for ev in events if ev["event_type"] in {"preflight_extension_check", "preflight_desktop_check"}
+        ]
+        preflight_flags = sum(1 for ev in preflight_events if ev.get("severity") == "warning")
         return {
             "interview_id": interview_id,
             "consent_recorded": consent_ok,
@@ -511,10 +515,14 @@ class MCPToolRegistry:
             "tab_visibility_changes": counts.get("tab_visibility_hidden", 0),
             "focus_changes": counts.get("window_blur", 0),
             "clipboard_events": counts.get("clipboard_paste", 0) + counts.get("clipboard_copy", 0),
+            "response_latency_flags": counts.get("response_latency_flag", 0),
+            "devtools_shortcuts": counts.get("devtools_shortcut_pressed", 0),
+            "preflight_checks_count": len(preflight_events),
+            "preflight_flags_count": preflight_flags,
             "timeline": events,
             "disclaimer": (
-                "Integrity signals are provided strictly for human review. "
-                "Browser events alone must never be used to automatically label a candidate as cheating."
+                "Integrity signals and pre-flight checks are provided strictly for human review. "
+                "Automated signals alone must never be used to automatically disqualify a candidate."
             ),
         }
 

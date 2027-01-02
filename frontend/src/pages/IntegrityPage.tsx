@@ -10,6 +10,7 @@ export default function IntegrityPage() {
   const [report, setReport] = useState<any>(null);
   const [consentGranted, setConsentGranted] = useState(false);
   const [monitoringActive, setMonitoringActive] = useState(false);
+  const [questionAskedAt, setQuestionAskedAt] = useState<number | null>(null);
   const sandboxRef = useRef<HTMLDivElement | null>(null);
 
   const loadReport = async (id: number) => {
@@ -48,15 +49,22 @@ export default function IntegrityPage() {
     const onFullscreen = () => {
       if (!document.fullscreenElement) logEvent("fullscreen_exited", "info", { note: "Fullscreen mode exited." });
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "F12" || ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "i")) {
+        logEvent("devtools_shortcut_pressed", "warning", { note: "Developer tools shortcut pressed." });
+      }
+    };
 
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("blur", onBlur);
     document.addEventListener("fullscreenchange", onFullscreen);
+    window.addEventListener("keydown", onKeyDown);
 
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("blur", onBlur);
       document.removeEventListener("fullscreenchange", onFullscreen);
+      window.removeEventListener("keydown", onKeyDown);
     };
   }, [monitoringActive, selectedId, consentGranted]);
 
@@ -73,6 +81,23 @@ export default function IntegrityPage() {
     if (sandboxRef.current?.requestFullscreen) {
       sandboxRef.current.requestFullscreen().catch(() => {});
     }
+    await loadReport(Number(selectedId));
+  };
+
+  const markAnswerStarted = async () => {
+    if (!monitoringActive || !selectedId || !questionAskedAt) return;
+    const latencySec = Number(((Date.now() - questionAskedAt) / 1000).toFixed(1));
+    setQuestionAskedAt(null);
+    await api.recordIntegrityEvent({
+      interview_id: Number(selectedId),
+      event_type: "response_latency_flag",
+      severity: latencySec >= 4.0 ? "warning" : "info",
+      details: {
+        latency_seconds: latencySec,
+        note: `Response latency ${latencySec}s${latencySec >= 4.0 ? " (>= 4s pause)" : ""}`,
+      },
+      consent_acknowledged: consentGranted,
+    });
     await loadReport(Number(selectedId));
   };
 
@@ -142,7 +167,7 @@ export default function IntegrityPage() {
               />
               Candidate consent acknowledged
             </label>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 disabled={!consentGranted || monitoringActive}
                 onClick={startSession}
@@ -151,12 +176,29 @@ export default function IntegrityPage() {
                 <Maximize2 className="h-3.5 w-3.5" /> {monitoringActive ? "Session active" : "Start integrity session"}
               </button>
               {monitoringActive && (
-                <button
-                  onClick={() => setMonitoringActive(false)}
-                  className="rounded-md border border-line px-3 py-2 text-xs font-medium text-ink-muted hover:bg-stonebg"
-                >
-                  End session
-                </button>
+                <>
+                  {!questionAskedAt ? (
+                    <button
+                      onClick={() => setQuestionAskedAt(Date.now())}
+                      className="rounded-md border border-line bg-paper px-3 py-2 text-xs font-medium text-ink hover:border-accent"
+                    >
+                      Mark question asked
+                    </button>
+                  ) : (
+                    <button
+                      onClick={markAnswerStarted}
+                      className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900"
+                    >
+                      Mark answer started
+                    </button>
+                  )}
+                  <button
+                    onClick={() => setMonitoringActive(false)}
+                    className="rounded-md border border-line px-3 py-2 text-xs font-medium text-ink-muted hover:bg-stonebg"
+                  >
+                    End session
+                  </button>
+                </>
               )}
             </div>
             <textarea
@@ -171,15 +213,22 @@ export default function IntegrityPage() {
             <h2 className="text-sm font-semibold text-ink">Recorded event timeline</h2>
             {report && (
               <>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {[
                     { label: "Fullscreen exits", val: report.fullscreen_exits },
                     { label: "Tab changes", val: report.tab_visibility_changes },
                     { label: "Focus changes", val: report.focus_changes },
                     { label: "Clipboard", val: report.clipboard_events },
+                    { label: "Latency flags", val: report.response_latency_flags ?? 0 },
+                    {
+                      label: "Pre-flight checks",
+                      val: report.preflight_checks_count
+                        ? `${report.preflight_checks_count} (${report.preflight_flags_count ?? 0} flags)`
+                        : "Not run",
+                    },
                   ].map((s) => (
                     <div key={s.label} className="rounded-md border border-line bg-paper p-3">
-                      <div className="font-mono text-lg font-medium text-ink">{s.val}</div>
+                      <div className="font-mono text-base font-medium text-ink">{s.val}</div>
                       <div className="text-[11px] text-ink-muted">{s.label}</div>
                     </div>
                   ))}

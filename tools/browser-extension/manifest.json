@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "InterviewLoop Pre-Flight Integrity Check",
+  "version": "1.0.0",
+  "description": "Disclosed pre-interview check for unauthorized AI-copilot extensions and injected browser overlays.",
+  "permissions": ["management", "activeTab", "scripting"],
+  "host_permissions": [
+    "http://localhost:*/*",
+    "http://127.0.0.1:*/*",
+    "https://interviewloop-api.onrender.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "InterviewLoop Pre-Flight Check"
+  }
+}
