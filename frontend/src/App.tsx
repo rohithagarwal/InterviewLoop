@@ -29,18 +29,33 @@ import OverviewPage from "./pages/OverviewPage";
 import PreparationPage from "./pages/PreparationPage";
 import SchedulingPage from "./pages/SchedulingPage";
 
-const NAV_ITEMS = [
-  { id: "overview", label: "Overview", icon: LayoutGrid },
-  { id: "jobs", label: "Jobs", icon: Briefcase },
-  { id: "candidates", label: "Candidates", icon: Users },
-  { id: "schedule", label: "Interview Schedule", icon: Calendar },
-  { id: "preparation", label: "Interview Preparation", icon: BookOpen },
-  { id: "copilot", label: "Interview Copilot", icon: Headphones },
-  { id: "meetings", label: "Meeting Intelligence", icon: Video },
-  { id: "summaries", label: "Interview Summaries", icon: FileText },
-  { id: "integrity", label: "Interview Integrity", icon: ShieldCheck },
-  { id: "history", label: "AI Execution History", icon: Activity },
-  { id: "mentor", label: "Mentor Demo Mode", icon: Cpu },
+const NAV_SECTIONS = [
+  {
+    title: "Recruiting",
+    items: [
+      { id: "overview", label: "Overview", icon: LayoutGrid },
+      { id: "jobs", label: "Jobs", icon: Briefcase },
+      { id: "candidates", label: "Candidates", icon: Users },
+      { id: "schedule", label: "Schedule", icon: Calendar },
+    ],
+  },
+  {
+    title: "Interviews",
+    items: [
+      { id: "preparation", label: "Preparation", icon: BookOpen },
+      { id: "copilot", label: "Copilot", icon: Headphones },
+      { id: "summaries", label: "Summaries", icon: FileText },
+      { id: "meetings", label: "Meetings", icon: Video },
+      { id: "integrity", label: "Integrity", icon: ShieldCheck },
+    ],
+  },
+  {
+    title: "System",
+    items: [
+      { id: "history", label: "AI Logs", icon: Activity },
+      { id: "mentor", label: "Demo Setup", icon: Cpu },
+    ],
+  },
 ];
 
 export default function App() {
@@ -49,6 +64,7 @@ export default function App() {
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [isSynthetic, setIsSynthetic] = useState(false);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
 
   const checkDemoStatus = async () => {
     try {
@@ -109,25 +125,34 @@ export default function App() {
   };
 
   const navList = (
-    <nav className="flex-1 space-y-0.5 p-3" aria-label="Primary navigation">
-      {NAV_ITEMS.map((item) => {
-        const Icon = item.icon;
-        const active = activeTab === item.id;
-        return (
-          <button
-            key={item.id}
-            onClick={() => selectTab(item.id)}
-            className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm transition ${
-              active
-                ? "bg-accent-tint font-medium text-accent"
-                : "text-ink-muted hover:bg-stonebg hover:text-ink"
-            }`}
-          >
-            <Icon className="h-4 w-4 shrink-0 stroke-[1.75]" />
-            <span className="truncate">{item.label}</span>
-          </button>
-        );
-      })}
+    <nav className="flex-1 space-y-4 overflow-y-auto p-3" aria-label="Primary navigation">
+      {NAV_SECTIONS.map((section) => (
+        <div key={section.title}>
+          <div className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
+            {section.title}
+          </div>
+          <div className="space-y-0.5">
+            {section.items.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => selectTab(item.id)}
+                  className={`flex w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-sm transition ${
+                    active
+                      ? "bg-accent-tint font-medium text-accent"
+                      : "text-ink-muted hover:bg-stonebg hover:text-ink"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0 stroke-[1.75]" />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
     </nav>
   );
 
@@ -191,14 +216,23 @@ export default function App() {
       {/* Main Workspace */}
       <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 lg:px-10 lg:py-8">
         <div className="mx-auto max-w-6xl">
-          {isSynthetic && (
-            <div className="mb-4 flex items-center justify-between rounded-md border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs text-amber-900">
+          {isSynthetic && !bannerDismissed && (
+            <div className="mb-5 flex items-center justify-between rounded-md border border-line bg-white px-3.5 py-2 text-xs text-ink-muted">
               <span>
-                <strong className="font-mono">SYNTHETIC DEMO DATA</strong> — Active records are fictional mentor-demonstration data.
+                <span className="font-medium text-ink">Demo Workspace</span> · Using synthetic sample records.
               </span>
-              <button onClick={() => selectTab("mentor")} className="font-medium underline">
-                Manage in Mentor Demo Mode
-              </button>
+              <div className="flex items-center gap-3">
+                <button onClick={() => selectTab("mentor")} className="font-medium text-accent hover:underline">
+                  Manage data
+                </button>
+                <button
+                  onClick={() => setBannerDismissed(true)}
+                  aria-label="Dismiss notice"
+                  className="text-ink-subtle hover:text-ink"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           )}
           {renderPage()}

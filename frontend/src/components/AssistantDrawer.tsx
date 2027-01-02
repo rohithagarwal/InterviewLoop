@@ -81,6 +81,7 @@ export default function AssistantDrawer({
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [categories, setCategories] = useState<PromptCategory[]>([]);
+  const [selectedCat, setSelectedCat] = useState<string>("quick");
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
   const [draftEdits, setDraftEdits] = useState<Record<number, { subject: string; body: string }>>({});
   const inFlightRef = useRef(false);
@@ -314,27 +315,48 @@ export default function AssistantDrawer({
                   <EyeOff className="h-3 w-3" /> Hide
                 </button>
               </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCat("quick")}
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition ${
+                    selectedCat === "quick"
+                      ? "border-accent bg-accent-tint text-accent"
+                      : "border-line bg-white text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  Quick Start
+                </button>
                 {categories.map((cat) => (
-                  <div key={cat.id} className="rounded-lg border border-line bg-white p-2.5">
-                    <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink">
-                      <CategoryIcon name={cat.icon} />
-                      <span>{cat.label}</span>
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      {cat.prompts.map((prompt) => (
-                        <button
-                          key={prompt}
-                          type="button"
-                          disabled={loading}
-                          onClick={() => send(prompt)}
-                          className="rounded border border-line/80 bg-paper px-2 py-1.5 text-left text-[11px] leading-snug text-ink transition hover:border-accent hover:bg-white disabled:opacity-50"
-                        >
-                          {prompt}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedCat(cat.id)}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition ${
+                      selectedCat === cat.id
+                        ? "border-accent bg-accent-tint text-accent"
+                        : "border-line bg-white text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    <CategoryIcon name={cat.icon} />
+                    <span>{cat.label.replace("Interview ", "").replace(" Management", "")}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                {(selectedCat === "quick"
+                  ? categories.map((c) => c.prompts[0]).filter(Boolean)
+                  : categories.find((c) => c.id === selectedCat)?.prompts || []
+                ).map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    disabled={loading}
+                    onClick={() => send(prompt)}
+                    className="rounded-md border border-line bg-white px-3 py-2 text-left text-xs text-ink transition hover:border-accent hover:bg-paper disabled:opacity-50"
+                  >
+                    {prompt}
+                  </button>
                 ))}
               </div>
             </div>
